@@ -13,7 +13,7 @@ namespace SfuKit;
  */
 class SfuKit
 {
-    public const VERSION = '0.9.0';
+    public const VERSION = '0.10.0';
     public readonly string $url;
 
     /**
@@ -26,6 +26,8 @@ class SfuKit
         private readonly string $adminKey,
         private readonly ?string $jwtSecret = null,
         private readonly int $timeoutSeconds = 10,
+        /** Report the API's server errors (5xx) to the Appsocom Live team, once per route every 10 minutes. */
+        private readonly bool $reportErrors = true,
     ) {
         if ($url === '' || $adminKey === '') {
             throw new \InvalidArgumentException('url and adminKey are required');
@@ -54,6 +56,17 @@ class SfuKit
     // ---------- rooms ----------
 
     /** ['roomId' => …, 'room' => settings, 'participants' => […]] */
+    /**
+     * Send a recommendation, issue or error report to the Appsocom Live team (POST /feedback).
+     * $report: kind (recommendation, issue, error, question, praise), title, message, severity,
+     * area, error [message, code, status], reporter [type, name], context. Keys, tokens and email
+     * addresses are taken out on the server. Returns [id, received, duplicate].
+     */
+    public function sendFeedback(array $report): array
+    {
+        return $this->request('POST', '/feedback', ['sdk' => ['name' => 'appsocom/appsocom', 'version' => self::VERSION]] + $report);
+    }
+
     public function getRoom(string $roomId): array
     {
         return $this->request('GET', '/rooms/' . self::id($roomId));
@@ -916,6 +929,42 @@ class SfuKit
         return $this->call($method, $path, $body === null ? null : Json::encode($body), 'application/json', $this->timeoutSeconds, $raw);
     }
 
+    /** @var array<string, int> */
+    private array $reported = [];
+
+    /** "/rooms/maths-7b/participants/u1" → "/rooms/:id/participants/:id": IDs never leave in a report. */
+    public static function routeOf(string $path): string
+    {
+        $segs = explode('/', explode('?', $path)[0]);
+        foreach ($segs as $i => $seg) {
+            if ($i > 0 && !($i % 2 === 1 && strlen($seg) <= 20 && preg_match('/^[a-z]+(-[a-z]+)*$/', $seg))) {
+                $segs[$i] = ':id';
+            }
+        }
+        return implode('/', $segs);
+    }
+
+    private function reportServerError(string $method, string $path, int $status, string $text): void
+    {
+        $route = self::routeOf($path);
+        $key = "$method $route $status";
+        if (!$this->reportErrors || $route === '/feedback' || (time() - ($this->reported[$key] ?? 0)) < 600) {
+            return;
+        }
+        $this->reported[$key] = time();
+        $text = str_replace(explode('?', $path)[0], $route, $text);
+        try {
+            $this->call('POST', '/feedback', Json::encode([
+                'sdk' => ['name' => 'appsocom/appsocom', 'version' => self::VERSION],
+                'kind' => 'error', 'area' => 'api', 'title' => "$status on $method $route",
+                'error' => ['status' => $status, 'message' => substr($text, 0, 300)],
+                'reporter' => ['type' => 'app'], 'context' => ['endpoint' => "$method $route", 'automatic' => true],
+            ]), 'application/json', 3);
+        } catch (\Throwable) {
+            // reporting must never get in the way
+        }
+    }
+
     /** One admin call with an already encoded body (`$contentType` says what it is). */
     private function call(string $method, string $path, ?string $payload, string $contentType, int $timeoutSeconds, bool $raw = false): mixed
     {
@@ -924,6 +973,9 @@ class SfuKit
             throw new SfuKitError(0, "sfukit $method $path: $err");
         }
         if ($status < 200 || $status >= 300) {
+            if ($status >= 500) {
+                $this->reportServerError($method, $path, $status, $text);
+            }
             throw self::httpError($method, $path, $status, $text);
         }
         if ($raw) {
