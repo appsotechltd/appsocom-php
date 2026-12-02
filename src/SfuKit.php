@@ -13,7 +13,7 @@ namespace SfuKit;
  */
 class SfuKit
 {
-    public const VERSION = '0.12.0';
+    public const VERSION = '0.13.0';
     public readonly string $url;
 
     /**
