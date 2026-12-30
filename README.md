@@ -1,6 +1,6 @@
 # appsocom/appsocom (PHP)
 
-PHP server SDK for [Appsocom Live](https://live.appsocom.com): mint join tokens, manage rooms and participants, moderate and verify webhooks. PHP 8.1+ with `ext-curl`, no other dependencies.
+PHP server SDK for [Appsocom](https://appsocom.com): mint join tokens, manage rooms and participants, moderate and verify webhooks. PHP 8.1+ with `ext-curl`, no other dependencies.
 
 ```bash
 composer require appsocom/appsocom

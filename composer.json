@@ -1,6 +1,6 @@
 {
   "name": "appsocom/appsocom",
-  "description": "PHP server SDK for Appsocom Live video calls: join tokens, rooms, moderation and webhook verification",
+  "description": "PHP server SDK for Appsocom video calls: join tokens, rooms, moderation and webhook verification",
   "type": "library",
   "keywords": [
     "appsocom",
@@ -10,7 +10,7 @@
     "sfu",
     "cloudflare"
   ],
-  "homepage": "https://live.appsocom.com",
+  "homepage": "https://appsocom.com",
   "license": "MIT",
   "authors": [
     {

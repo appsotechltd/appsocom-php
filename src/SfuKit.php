@@ -13,7 +13,7 @@ namespace SfuKit;
  */
 class SfuKit
 {
-    public const VERSION = '0.13.7';
+    public const VERSION = '0.13.8';
     public readonly string $url;
 
     /**
@@ -26,7 +26,7 @@ class SfuKit
         private readonly string $adminKey,
         private readonly ?string $jwtSecret = null,
         private readonly int $timeoutSeconds = 10,
-        /** Report the API's server errors (5xx) to the Appsocom Live team, once per route every 10 minutes. */
+        /** Report the API's server errors (5xx) to the Appsocom team, once per route every 10 minutes. */
         private readonly bool $reportErrors = true,
     ) {
         if ($url === '' || $adminKey === '') {
@@ -57,7 +57,7 @@ class SfuKit
 
     /** ['roomId' => …, 'room' => settings, 'participants' => […]] */
     /**
-     * Send a recommendation, issue or error report to the Appsocom Live team (POST /feedback).
+     * Send a recommendation, issue or error report to the Appsocom team (POST /feedback).
      * $report: kind (recommendation, issue, error, question, praise), title, message, severity,
      * area, error [message, code, status], reporter [type, name], context. Keys, tokens and email
      * addresses are taken out on the server. Returns [id, received, duplicate].
